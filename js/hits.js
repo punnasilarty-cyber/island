@@ -41,7 +41,7 @@ export class Hits{
   this.near(P.x,P.z,4,see);this.plants.around('tg',P.x,P.z,4,see);this.plants.around('rg',P.x,P.z,8,see);this.plants.around('bg',P.x,P.z,4,see);if(best)L.push(best);
   for(const t of L)this.hit(t,P,true);return L.length}
  point(t,P){const dx=P.x-t.x,dz=P.z-t.z,d=Math.hypot(dx,dz)||1,R=Math.min(this.rad(t),d);return p.set(t.x+dx/d*R,t.kind==='tree'||(t.kind==='rock'&&t.s>.8)?P.y+1.05:t.y+.35*t.s,t.z+dz/d*R).clone()}
- hit(t,P,mine){const id=t.id,left=(this.hp.get(id)??this.life(t))-1,at=this.point(t,P);if(mine){this.log.push(++this.seq,id);if(this.log.length>8)this.log.splice(0,2)}
+ hit(t,P,mine){const id=t.id,left=(this.hp.get(id)??this.life(t))-(mine?this.pow||1:1),at=this.point(t,P);if(mine){this.log.push(++this.seq,id);if(this.log.length>8)this.log.splice(0,2)}
   if(left<=0&&mine){this.break_(t,P,true);return}this.hp.set(id,Math.max(1,left));const c=t.kind==='tree'?COL.bark:t.kind==='rock'?COL.stone:COL.wood;this.burst(at,c,7,.055,2.6,P);this.puff(at,t.kind==='rock'?[.5,.47,.43]:[.42,.33,.23],2,.35);
   if(t.kind==='tree'){const top=p.set(t.x,t.y+4.5*t.s,t.z).clone();this.burst(top,t.k===3?[.55,.26,.04]:COL.leaf,10,.05,1.6,null,2.2)}this.ev(t.kind==='tree'?'chop':t.kind==='rock'?'crack':'knock',at,mine?.55:0)}
  /** mine: this player did it, so it is announced to friends and pays coins. quiet: happened before we arrived. */
@@ -52,11 +52,11 @@ export class Hits{
   else if(K==='bush'){this.burst(at,COL.leaf,26,.055,2.6,P,.7,[1,.25,1]);this.ev('rustle',at,mine?.2:0)}
   else if(K==='rock'){this.burst(at,COL.stone,Math.min(34,10+t.s*9|0),.07+t.s*.055,2.8+t.s*.6,P,t.s*.45);this.puff(at,[.52,.49,.45],Math.min(9,3+t.s*2|0),.45+t.s*.5);this.ev('smash',at,mine?.9:0)}
   else{const dx=t.x-P.x,dz=t.z-P.z,a=Math.atan2(dx,dz),N=this.plants.near[KIND[t.k]],g=[N.wood,N.leaf].map(m=>{const x=new T.InstancedMesh(m.geometry,m.material,1);x.castShadow=x.receiveShadow=true;x.frustumCulled=false;this.scene.add(x);return x});this.fall.push({t,g,ax:new T.Vector3(Math.cos(a),0,-Math.sin(a)),dx:Math.sin(a),dz:Math.cos(a),an:.02,w:.12,l:0});this.burst(p.set(t.x,P.y+.8,t.z).clone(),COL.wood,14,.07,2.6,P);this.ev('timber',at,mine?.5:0)}
-  if(mine){this.count++;const n=K==='jar'?1+(t.id%2):K==='crate'||K==='barrel'?2+(t.id%2):K==='tree'?3:K==='rock'&&t.s>.5?2:0;for(let i=0;i<n;i++)this.cn.push({p:at.clone(),v:new T.Vector3((Math.random()-.5)*3,3.4+Math.random()*1.6,(Math.random()-.5)*3),l:0})}}
+  if(mine){this.count++;this.got?.(t);const n=K==='jar'?1+(t.id%2):K==='crate'||K==='barrel'?2+(t.id%2):K==='tree'?3:K==='rock'&&t.s>.5?2:0;for(let i=0;i<n;i++)this.cn.push({p:at.clone(),v:new T.Vector3((Math.random()-.5)*3,3.4+Math.random()*1.6,(Math.random()-.5)*3),l:0})}}
  /** World state from friends: ids broken by them. */
  remoteBreak(id,P,quiet){const t=this.get(id);if(t&&!t.cut)this.break_(t,P,false,quiet)}
  remoteHit(id,P){const t=this.get(id);if(t&&!t.cut)this.hit(t,P,false)}
- mine(){const o=[];for(const[id,g]of this.gone)if(g.mine)o.push(id);return o.slice(-160)}
+ mine(){const o=[];for(const[id,g]of this.gone)if(g.mine)o.push(id);return o.slice(-120)}
  ev(n,at,k){this.out.push([n,at]);this.shake=Math.max(this.shake,k)}
  burst(at,c,n,sz,sp,P,spread=.15,asp){const dx=P?at.x-P.x:0,dz=P?at.z-P.z:0,l=Math.hypot(dx,dz)||1,R=Math.random,C=new T.Color();for(let i=0;i<n;i++){const k=this.si=(this.si+1)%this.N,b=this.sh[k];b.l=2.4+R()*1.6;b.p.set(at.x+(R()-.5)*spread*2,at.y+(R()-.4)*spread*1.6,at.z+(R()-.5)*spread*2);b.v.set((R()-.5)*sp+dx/l*sp*.45,R()*sp*.8+.7,(R()-.5)*sp+dz/l*sp*.45);b.a.set(R()*6,R()*6,R()*6);b.w.set((R()-.5)*16,(R()-.5)*16,(R()-.5)*16);const q=sz*(.4+R()*.9);asp?b.s.set(q*asp[0],q*asp[1],q*asp[2]):b.s.set(q,q*(.45+R()*.5),q*(.7+R()*.5));const f=.7+R()*.6;this.sm.setColorAt(k,C.setRGB(c[0]*f,c[1]*f,c[2]*f))}this.sm.instanceColor.needsUpdate=true}
  puff(at,c,n,sz){if(!this.dustOn)return;const R=Math.random;for(let i=0;i<n;i++){const k=this.di=(this.di+1)%this.D;this.dA.setXYZW(k,at.x+(R()-.5)*sz*.6,at.y+(R()-.3)*sz*.5,at.z+(R()-.5)*sz*.6,U.uT.value+.001);this.dB.setXYZW(k,(R()-.5)*3,R()*1.4,(R()-.5)*3,sz*(.8+R()*.7));this.dC.setXYZ(k,...c)}this.dA.needsUpdate=this.dB.needsUpdate=this.dC.needsUpdate=true}

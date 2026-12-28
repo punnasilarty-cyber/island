@@ -5,6 +5,7 @@ Third-party work used in this game. Everything not listed here (terrain, water, 
 | What | Source | Licence |
 |---|---|---|
 | Character body and animations (modified: clothes, cape, colours) | Universal Animation Library, Quaternius | CC0 1.0 |
+| Deer, fox and horse models (modified: fur shading, leg motion) | Quaternius, via mintdotgg/free-low-poly-models | CC0 1.0 |
 | Grass and forest-floor textures (Grass004, Ground037) | ambientCG | CC0 1.0 |
 | Path gravel texture (Ground110) | ambientCG | CC0 1.0 |
 | Timber texture (Rough Wood, Rob Tuytel) | Poly Haven | CC0 1.0 |

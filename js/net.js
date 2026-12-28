@@ -8,7 +8,7 @@ const load=u=>new Promise((ok,no)=>{if(window.Peer)return ok();const s=document.
 export const inClaude=()=>typeof window.claude?.use==='function';
 export class Net{
  constructor(onStatus){this.peers=new Map();this.st=onStatus;this.run=0}
- set(id,d){const o=this.peers.get(id);if(o){o.d=d;o.t=performance.now()}else if(this.peers.size<MAX)this.peers.set(id,{d,t:performance.now()})}
+ set(id,d){const o=this.peers.get(id);if(o){o.d={...o.d,...d};o.t=performance.now()}else if(this.peers.size<MAX)this.peers.set(id,{d,t:performance.now()})}
  async join(code){this.leave();const run=++this.run;this.st('connecting');if(inClaude())return this.claude(code,run);try{await load(LIB)}catch{if(run===this.run)this.st('failed');return}if(run===this.run)this.rtc('sevenlights-'+code,run)}
  leave(){this.run++;this.peers.clear();this.room?.leave?.().catch(()=>{});this.room=null;this.peer?.destroy();this.peer=null;this.conns=null;this.up=null;this.st('off')}
  send(d){if(this.room){this.room.presence(d).catch(()=>{});return}if(this.conns){for(const c of this.conns.values())if(c.open)c.send({i:this.me,d})}else if(this.up?.open)this.up.send({d})}

@@ -4,9 +4,9 @@ import {clone} from 'three/addons/utils/SkeletonUtils.js';import {model} from '.
 import {U,height,normal,patch,clamp,lerp,damp,smooth} from './core.js';
 const V=()=>new T.Vector3(),t1=V(),t2=V(),t3=V(),q1=new T.Quaternion();
 const angl=(a,b,k)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return a+d*k};
-export const CLOAKS=[['แดง',[.235,.034,.022],'#b8392c'],['น้ำเงิน',[.026,.075,.24],'#3a62b8'],['เขียว',[.030,.13,.050],'#3b8a52'],['ม่วง',[.115,.035,.19],'#8450ad'],['ส้ม',[.38,.13,.018],'#d9822b'],['ขาว',[.42,.39,.34],'#d6d0c4']].map(([name,c,css])=>({name,c,css}));
+export const CLOAKS=[['แดง',[.235,.034,.022],'#b8392c'],['น้ำเงิน',[.026,.075,.24],'#3a62b8'],['เขียว',[.030,.13,.050],'#3b8a52'],['ม่วง',[.115,.035,.19],'#8450ad'],['ส้ม',[.38,.13,.018],'#d9822b'],['ขาว',[.42,.39,.34],'#d6d0c4'],['ทอง',[.62,.36,.045],'#e0b040'],['รัตติกาล',[.018,.020,.030],'#2b3040']].map(([name,c,css])=>({name,c,css}));
 const RED=CLOAKS[0].c;
-const GAIT=[['Walk_Loop',.057],['Jog_Fwd_Loop',-.109],['Sprint_Loop',-.085]];
+const SEAT=.86;const GAIT=[['Walk_Loop',.057],['Jog_Fwd_Loop',-.109],['Sprint_Loop',-.085]];
 export class Player{
  async init(scene,plants,places){this.plants=plants;this.places=places;this.p=V();this.v=V();this.yaw=0;this.state='ground';this.n=new T.Vector3(0,1,0);this.lean=this.turn=this.gl=0;this.gs=12;this.ev=[];
   const g=await model('traveler');const o=this.o=g.scene;this.g=new T.Group();this.g.add(o);scene.add(this.g);this.scene=scene;
@@ -14,7 +14,7 @@ export class Player{
   const mat=patch(new T.MeshStandardMaterial({vertexColors:true,roughness:.84}),{key:'body',...ob}),two=patch(new T.MeshStandardMaterial({vertexColors:true,roughness:.92,side:T.DoubleSide}),{key:'body2',...ob});
   o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.material=mat}});dress(o,mat,()=>two);
   this.clips=g.animations;this.anim();this.gear();this.cape();this.wing();this.pose('Idle_Loop',1);this.mix.update(.01)}
- anim(){const o=this.o;this.mix=new T.AnimationMixer(o);this.a={};for(const c of this.clips){const a=this.a[c.name]=this.mix.clipAction(c);a.play();a.setEffectiveWeight(0)}for(const n of['Jump_Start','Jump_Land','Interact','Roll','Sword_Attack']){this.a[n].setLoop(T.LoopOnce);this.a[n].clampWhenFinished=true}
+ anim(){const o=this.o;this.mix=new T.AnimationMixer(o);this.a={};for(const c of this.clips){const a=this.a[c.name]=this.mix.clipAction(c);a.play();a.setEffectiveWeight(0)}for(const n of['Jump_Start','Jump_Land','Interact','Roll','Sword_Attack','Death01','Hit_Chest']){this.a[n].setLoop(T.LoopOnce);this.a[n].clampWhenFinished=true}
   this.w={};const B={};this.bone=n=>B[n]??=o.getObjectByName(n)}
  /** Dye the hood, mantle and cape. */
  recolor(i){this.col=i;const c=CLOAKS[i].c;this.uCl.value.setRGB(...c);this.o.traverse(m=>{if(!m.isSkinnedMesh)return;let r=m.userData.red;if(!r){r=[];const a=m.geometry.attributes.color;for(let k=0;k<a.count;k++)if(Math.abs(a.getX(k)-RED[0])<.002&&Math.abs(a.getY(k)-RED[1])<.002)r.push(k);m.userData.red=r}if(!r.length)return;if(!m.userData.own){m.geometry=m.geometry.clone();m.userData.own=1}const a=m.geometry.attributes.color;for(const k of r)a.setXYZ(k,...c);a.needsUpdate=true})}
@@ -61,14 +61,14 @@ patch(new T.MeshStandardMaterial({color:0xffffff,roughness:.93,side:T.DoubleSide
  blendMove(s,k){const W0=smooth(.1,.8,s),J=smooth(2.0,3.6,s),S=smooth(6.2,8.2,s);const t={Idle_Loop:1-W0,Walk_Loop:W0*(1-J),Jog_Fwd_Loop:J*(1-S),Sprint_Loop:S};for(const i in this.a){this.w[i]=lerp(this.w[i]||0,t[i]||0,k);this.a[i].setEffectiveWeight(this.w[i])}
   // metres per full cycle, then each clip's own offset of the left foot
   const L=1.45*Math.pow(4.4/1.45,J)*Math.pow(5.4/4.4,S);this.ph=((this.ph||0)+Math.max(s,.5)*(this.dt||0)/L)%1;for(const[n,o]of GAIT){const c=this.a[n];c.timeScale=0;c.time=((this.ph+o+1)%1)*c.getClip().duration}}
- floor(){let f=height(this.p.x,this.p.z);f=Math.max(f,this.places.collide(this.p,.32),this.plants.collide(this.p,.32));this.hits?.collide(this.p,.32);return f}
+ floor(){let f=height(this.p.x,this.p.z);f=Math.max(f,this.places.collide(this.p,.32),this.plants.collide(this.p,.32));this.hits?.collide(this.p,.32);if(this.plus)f=Math.max(f,this.plus.floor(this.p,.32));return f}
  /** i: {x,y} stick, run, walk, jump (pressed), camYaw */
  update(dt,i){this.dt=dt;const p=this.p,v=this.v;const mag=Math.min(1,Math.hypot(i.x,i.y)),dir=Math.atan2(-i.x,i.y)+i.camYaw;const f=this.floor();normal(p.x,p.z,this.n);const onStruct=f>height(p.x,p.z)+.05;const ny=onStruct?1:this.n.y;let anim=null,k=1-Math.exp(-10*dt);this.tl=Math.max(0,(this.tl||0)-dt);this.air=(this.air||0)+dt;
-  if(this.state==='act'){v.x=damp(v.x,0,12,dt);v.z=damp(v.z,0,12,dt);this.pose('Interact',k);this.at-=dt;p.y=f;if(this.at<=0)this.state='ground'}
+  if(this.extra(dt,i,mag,dir,k));else if(this.state==='act'){v.x=damp(v.x,0,12,dt);v.z=damp(v.z,0,12,dt);this.pose('Interact',k);this.at-=dt;p.y=f;if(this.at<=0)this.state='ground'}
   else if(this.state==='hit'){const fw=this.at>.55?2.4:0;v.x=damp(v.x,Math.sin(this.yaw)*fw,10,dt);v.z=damp(v.z,Math.cos(this.yaw)*fw,10,dt);if(mag>.05)this.yaw=angl(this.yaw,dir,1-Math.exp(-4*dt));p.x+=v.x*dt;p.z+=v.z*dt;p.y=damp(p.y,this.floor(),24,dt);this.pose('Sword_Attack',1-Math.exp(-20*dt));this.at-=dt;if(!this.struck&&this.at<this.T_-this.TS){this.struck=true;this.ev.push('strike')}if(this.at<=0)this.state='ground'}
   else if(this.state==='ground'){this.air=0;// a light push walks, a firm one jogs; the band between them is short because no gait looks right there
    let sp=mag<.05?0:i.walk?1.6:mag<.5?lerp(.8,1.7,mag/.5):lerp(1.7,i.run?8.6:4.7,Math.min(1,(mag-.5)/.35));if(mag>.05)this.yaw=angl(this.yaw,dir,1-Math.exp(-11*dt));
-   const up=-(Math.sin(this.yaw)*this.n.x+Math.cos(this.yaw)*this.n.z);if(!onStruct)sp*=clamp(1-Math.max(0,up)*.72,.3,1);const depth=-f;if(depth>.3)sp*=.62;
+   const up=-(Math.sin(this.yaw)*this.n.x+Math.cos(this.yaw)*this.n.z);sp*=this.boot||1;if(!onStruct)sp*=clamp(1-Math.max(0,up)*.72,.3,1);const depth=-f;if(depth>.3)sp*=.62;
    const ax=Math.sin(this.yaw)*sp,az=Math.cos(this.yaw)*sp;v.x=damp(v.x,ax,9,dt);v.z=damp(v.z,az,9,dt);
    if(ny<.60){const s=(.60-ny)*46;v.x+=this.n.x*s*dt*4;v.z+=this.n.z*s*dt*4}
    p.x+=v.x*dt;p.z+=v.z*dt;const g=this.floor();if(g<p.y-.62){this.state='air';v.y=-1}else p.y=g>p.y?damp(p.y,g,28,dt):damp(p.y,g,22,dt);
@@ -85,17 +85,29 @@ patch(new T.MeshStandardMaterial({color:0xffffff,roughness:.93,side:T.DoubleSide
    const tgt=ty>.2?21:ty<-.2?8.2:12.8;this.gs=damp(this.gs,tgt,1.1,dt);let sink=ty>.2?-6.2:ty<-.2?-1.7:-1.75;this.gl=damp(this.gl||0,ty>.2?.42:ty<-.2?-.22:0,3,dt);
    this.lift=false;for(const t of this.places.th){const d=Math.hypot(p.x-t.x,p.z-t.z);if(d<t.r+4&&p.y<t.y+125){sink+=10.5*smooth(t.r+4,t.r*.4,d);this.lift=true}}for(const b of this.places.b)if(b.lit){const d=Math.hypot(p.x-b.x,p.z-b.z);if(d<13&&p.y<b.y+130){sink+=11*smooth(13,5,d);this.lift=true}}
    normal(p.x,p.z,this.n);const ab=p.y-Math.max(f,0);if(ab<38&&f>0)sink+=clamp(-(this.n.x*.85+this.n.z*.5),0,.5)*5.5*smooth(38,6,ab);
-   v.y=damp(v.y,sink,2.2,dt);v.x=Math.sin(this.yaw)*this.gs;v.z=Math.cos(this.yaw)*this.gs;p.addScaledVector(v,dt);p.y=Math.min(p.y,640);const lim=1015;p.x=clamp(p.x,-lim,lim);p.z=clamp(p.z,-lim,lim);this.pose('Jump_Loop',k);const g=this.floor();
+   if(sink<0)sink*=this.sail||1;v.y=damp(v.y,sink,2.2,dt);v.x=Math.sin(this.yaw)*this.gs;v.z=Math.cos(this.yaw)*this.gs;p.addScaledVector(v,dt);p.y=Math.min(p.y,640);const lim=1015;p.x=clamp(p.x,-lim,lim);p.z=clamp(p.z,-lim,lim);this.pose('Jump_Loop',k);const g=this.floor();
    if(i.jump){this.state='air';this.air=-.35}if(p.y<=g+.05){p.y=g;this.state='ground';this.tl=.3;this.a.Jump_Land.reset().play();v.multiplyScalar(.5);v.y=0;this.ev.push('land')}if(p.y<-.5&&g<-1){this.state='swim';v.multiplyScalar(.3);this.ev.push('splash')}}
   else{const sp=mag<.05?0:i.run?4.2:2.5;if(mag>.05)this.yaw=angl(this.yaw,dir,1-Math.exp(-4*dt));v.x=damp(v.x,Math.sin(this.yaw)*sp,2.5,dt);v.z=damp(v.z,Math.cos(this.yaw)*sp,2.5,dt);v.y=0;p.x+=v.x*dt;p.z+=v.z*dt;const l=1000;p.x=clamp(p.x,-l,l);p.z=clamp(p.z,-l,l);p.y=damp(p.y,-1.38+Math.sin(U.uT.value*1.4)*.05,4,dt);const m=Math.hypot(v.x,v.z);this.pose(m>.7?'Swim_Fwd_Loop':'Swim_Idle_Loop',1-Math.exp(-5*dt));if(this.floor()>-1.2){this.state='ground';p.y=this.floor()}this.st=(this.st||0)+dt*m;if(this.st>2.6){this.st=0;this.ev.push('stroke')}}
   this.present(dt);U.uPl.value.copy(p)}
  /** Orientation, animation and cloth; shared with friends. */
  present(dt){const p=this.p,gl=this.state==='glide';this.wk=damp(this.wk,gl?1:0,gl?7:12,dt);this.wg.visible=this.wk>.03;this.wg.scale.set(.15+.85*this.wk,.5+.5*this.wk,.3+.7*this.wk);
-  this.lean=damp(this.lean,gl?(this.turn||0)*-.52:0,5,dt);this.g.position.copy(p);this.g.rotation.set(gl?this.gl:0,this.yaw,this.lean,'YXZ');
-  this.tool??=this.o.getObjectByName('tool');this.tool.visible=this.wk<.3&&this.state!=='swim'&&this.state!=='act';this.mix.update(dt);if(gl||this.wk>.3){for(const[s,n]of[[1,'l'],[-1,'r']]){const b=this.bone('upperarm_'+n),e=this.bone('lowerarm_'+n);this.aim(b,e,t1.set(.42*s,.95,.12),this.wk);this.aim(e,this.bone('hand_'+n),t1.set(-.12*s,1,.1),this.wk)}}
+  this.lean=damp(this.lean,gl?(this.turn||0)*-.52:0,5,dt);this.g.position.copy(p);if(this.state==='ride')this.g.position.y+=SEAT+Math.abs(Math.sin(this.hp_||0))*.05;this.g.rotation.set(gl?this.gl:0,this.yaw,this.lean,'YXZ');
+  this.tool??=this.o.getObjectByName('tool');this.tool.visible=this.wk<.3&&!['swim','act','ride','fish','down','climb'].includes(this.state);this.mix.update(dt);if(gl||this.wk>.3){for(const[s,n]of[[1,'l'],[-1,'r']]){const b=this.bone('upperarm_'+n),e=this.bone('lowerarm_'+n);this.aim(b,e,t1.set(.42*s,.95,.12),this.wk);this.aim(e,this.bone('hand_'+n),t1.set(-.12*s,1,.1),this.wk)}}
+  if(this.state==='ride')for(const[s,n]of[[1,'l'],[-1,'r']]){this.aim(this.bone('thigh_'+n),this.bone('calf_'+n),t1.set(.62*s,-.55,.50),1);this.aim(this.bone('calf_'+n),this.bone('foot_'+n),t1.set(-.10*s,-1,-.18),1);this.aim(this.bone('upperarm_'+n),this.bone('lowerarm_'+n),t1.set(.22*s,-.9,.45),1);this.aim(this.bone('lowerarm_'+n),this.bone('hand_'+n),t1.set(-.25*s,-.12,1),1)}
+  if(this.state==='fish'){this.aim(this.bone('upperarm_r'),this.bone('lowerarm_r'),t1.set(-.15,-.8,.6),1);this.aim(this.bone('lowerarm_r'),this.bone('hand_r'),t1.set(.05,.28,1),1)}
+  if(this.state==='climb')for(const[s,n]of[[1,'l'],[-1,'r']]){const u=Math.sin(p.y*4)*s;this.aim(this.bone('upperarm_'+n),this.bone('lowerarm_'+n),t1.set(.2*s,.55+u*.5,.7),1);this.aim(this.bone('lowerarm_'+n),this.bone('hand_'+n),t1.set(-.1*s,.8,.5),1);this.aim(this.bone('thigh_'+n),this.bone('calf_'+n),t1.set(.1*s,-.6-u*.35,.6-u*.4),1);this.aim(this.bone('calf_'+n),this.bone('foot_'+n),t1.set(0,-1,-.35),1)}
   this.g.updateMatrixWorld(true);if(dt>0){const n=dt>.022?2:1;for(let a=0;a<n;a++)this.capeStep(dt/n)}
   if(this.friend)return;this.lamp.getWorldPosition(U.uLampP.value);U.uLampP.value.y+=.15;U.uLampP.value.x+=Math.sin(this.yaw)*.45;U.uLampP.value.z+=Math.cos(this.yaw)*.45;U.uLampC.value.setRGB(1.5,.82,.32).multiplyScalar(U.uNight.value*1.15)}
  aim(b,c,d,k){b.updateWorldMatrix(true,true);const o=b.getWorldPosition(V()),e=c.getWorldPosition(V()).sub(o).normalize(),w=d.clone().normalize().applyQuaternion(this.g.quaternion);q1.setFromUnitVectors(e,w);const pw=b.parent.getWorldQuaternion(new T.Quaternion()),bw=b.getWorldQuaternion(new T.Quaternion());const nw=q1.multiply(bw);const nl=pw.invert().multiply(nw);b.quaternion.slerp(nl,k)}
+ /** Rolling, riding, fishing, climbing, falling down. */
+ extra(dt,i,mag,dir,k){const p=this.p,v=this.v,S=this.state;if(S==='roll'){this.at-=dt;const s=this.at>.22?7.4:2.5;v.x=Math.sin(this.yaw)*s;v.z=Math.cos(this.yaw)*s;p.x+=v.x*dt;p.z+=v.z*dt;const g=this.floor();if(g<p.y-.8){this.state='air';v.y=-1}else p.y=damp(p.y,g,24,dt);this.pose('Roll',1-Math.exp(-26*dt));if(this.at<=0)this.state='ground';return true}
+  if(S==='ride'){const tgt=mag<.05?0:(i.run?13.5:mag<.5?2.6:7.5)*mag;if(mag>.05)this.yaw=angl(this.yaw,dir,1-Math.exp(-(this.rs>8?2.1:3.4)*dt));const up=-(Math.sin(this.yaw)*this.n.x+Math.cos(this.yaw)*this.n.z);this.rs=damp(this.rs||0,tgt*clamp(1-Math.max(0,up)*.9,.25,1),tgt<(this.rs||0)?3.2:1.9,dt);const ox=p.x,oz=p.z;v.set(Math.sin(this.yaw)*this.rs,0,Math.cos(this.yaw)*this.rs);p.x+=v.x*dt;p.z+=v.z*dt;const g=this.floor();if(height(p.x,p.z)<-.7&&g<-.7||g-p.y>1.1||Math.abs(p.x)>1010||Math.abs(p.z)>1010){p.x=ox;p.z=oz;this.rs*=.5}else p.y=damp(p.y,g,p.y-g>.8?9:22,dt);this.sp=this.rs;this.pose('Sitting_Idle_Loop',k);if(this.rs>.6){this.st=(this.st||0)+this.rs*dt;if(this.st>(this.rs>4?1.5:1)){this.st=0;this.ev.push('step')}}return true}
+  if(S==='fish'){v.set(0,0,0);this.sp=0;p.y=damp(p.y,this.floor(),20,dt);this.pose('Idle_Loop',k);return true}
+  if(S==='climb'){v.set(0,0,0);p.x=damp(p.x,this.cl_.x,14,dt);p.z=damp(p.z,this.cl_.z,14,dt);this.yaw=angl(this.yaw,this.cl_.r,1-Math.exp(-12*dt));p.y+=3.6*dt;this.pose('Idle_Loop',k);if(p.y>=this.cl_.y){p.y=this.cl_.y;p.x+=Math.sin(this.cl_.r)*1.1;p.z+=Math.cos(this.cl_.r)*1.1;this.state='ground'}return true}
+  if(S==='down'){v.set(0,0,0);p.y=damp(p.y,this.floor(),20,dt);this.pose('Death01',1-Math.exp(-14*dt));return true}return false}
+ climb(x,z,y,r){this.state='climb';this.cl_={x,z,y,r}}
+ roll(yaw){this.state='roll';this.yaw=yaw;this.at=.62;const a=this.a.Roll;a.timeScale=a.getClip().duration/.72;a.reset().play();this.ev.push('swing')}
+ down(){this.state='down';this.a.Death01.reset().play()}
  act(){this.state='act';this.at=1.25;this.a.Interact.reset().play()}
  /** Swing the mallet. The blow lands TS seconds in. */
  hit(){if(this.state!=='ground')return false;this.state='hit';this.T_=.80;this.TS=.30;this.at=this.T_;this.struck=false;this.swings=(this.swings||0)+1;const a=this.a.Sword_Attack;a.timeScale=a.getClip().duration/.98;a.reset().play();this.ev.push('swing');return true}
@@ -109,7 +121,7 @@ export class Friend extends Player{
  follow(dt,eye){this.dt=dt;const lag=Math.min(this.age||0,.3);t1.copy(this.to).addScaledVector(this.v,lag);if(this.age>1.2)this.v.multiplyScalar(Math.exp(-3*dt));if(this.p.distanceTo(t1)>14)this.p.copy(t1);else{const k=1-Math.exp(-11*dt);this.p.lerp(t1,k)}if(this.net==='ground'||this.net==='hit')this.p.y=Math.max(this.p.y,height(this.p.x,this.p.z)-.02);
   this.yaw=angl(this.yaw,this.ty,1-Math.exp(-12*dt));this.turn=damp(this.turn,this.tu,8,dt);this.gl=damp(this.gl,this.tg,6,dt);this.state=this.net;this.ht-=dt;const k=1-Math.exp(-10*dt),s=Math.hypot(this.v.x,this.v.z);
   const far=this.p.distanceTo(eye);this.g.visible=this.cm.visible=far<420;if(far>=420)return;
-  if(this.ht>0)this.pose('Sword_Attack',1-Math.exp(-20*dt));else if(this.net==='ground'||this.net==='hit')this.blendMove(s,1-Math.exp(-8*dt));else if(this.net==='act')this.pose('Interact',k);else if(this.net==='swim')this.pose(s>.7?'Swim_Fwd_Loop':'Swim_Idle_Loop',k);else this.pose('Jump_Loop',k);
-  if(this.net==='act'&&this.was!=='act')this.a.Interact.reset().play();this.was=this.net;this.present(dt)}
+  if(this.ht>0)this.pose('Sword_Attack',1-Math.exp(-20*dt));else if(this.talk)this.pose('Idle_Talking_Loop',1-Math.exp(-4*dt));else if(this.net==='roll')this.pose('Roll',1-Math.exp(-26*dt));else if(this.net==='down')this.pose('Death01',k);else if(this.net==='ride')this.pose('Sitting_Idle_Loop',k);else if(this.net==='fish'||this.net==='climb')this.pose('Idle_Loop',k);else if(this.net==='ground'||this.net==='hit')this.blendMove(s,1-Math.exp(-8*dt));else if(this.net==='act')this.pose('Interact',k);else if(this.net==='swim')this.pose(s>.7?'Swim_Fwd_Loop':'Swim_Idle_Loop',k);else this.pose('Jump_Loop',k);
+  if(this.net==='act'&&this.was!=='act')this.a.Interact.reset().play();if(this.net!==this.was&&(this.net==='roll'||this.net==='down')){const a=this.a[this.net==='roll'?'Roll':'Death01'];if(this.net==='roll')a.timeScale=a.getClip().duration/.72;a.reset().play()}this.was=this.net;this.present(dt)}
  dispose(){this.scene.remove(this.g,this.cm);this.cg.dispose();this.cl.dispose();this.mix.stopAllAction()}
 }
