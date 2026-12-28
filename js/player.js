@@ -6,6 +6,7 @@ const V=()=>new T.Vector3(),t1=V(),t2=V(),t3=V(),q1=new T.Quaternion();
 const angl=(a,b,k)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return a+d*k};
 export const CLOAKS=[['แดง',[.235,.034,.022],'#b8392c'],['น้ำเงิน',[.026,.075,.24],'#3a62b8'],['เขียว',[.030,.13,.050],'#3b8a52'],['ม่วง',[.115,.035,.19],'#8450ad'],['ส้ม',[.38,.13,.018],'#d9822b'],['ขาว',[.42,.39,.34],'#d6d0c4']].map(([name,c,css])=>({name,c,css}));
 const RED=CLOAKS[0].c;
+const GAIT=[['Walk_Loop',.057],['Jog_Fwd_Loop',-.109],['Sprint_Loop',-.085]];
 export class Player{
  async init(scene,plants,places){this.plants=plants;this.places=places;this.p=V();this.v=V();this.yaw=0;this.state='ground';this.n=new T.Vector3(0,1,0);this.lean=this.turn=this.gl=0;this.gs=12;this.ev=[];
   const g=await model('traveler');const o=this.o=g.scene;this.g=new T.Group();this.g.add(o);scene.add(this.g);this.scene=scene;
@@ -56,14 +57,17 @@ patch(new T.MeshStandardMaterial({color:0xffffff,roughness:.93,side:T.DoubleSide
   const m=new T.Mesh(G,patch(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.8}),{key:'wing',vBegin:'vec3 transformed=position;transformed.y+=sin(position.x*3.+uT*7.)*.02+sin(position.z*5.-uT*11.)*.015;',fLight:'reflectedLight.directDiffuse+=diffuseColor.rgb*uSunC*uSss*.10*farSh(vWP);'}));m.castShadow=m.receiveShadow=true;m.frustumCulled=false;g.add(m);
   const l=[];for(const s of[-1,1])for(const u of[.15,.42,.7,.95])for(const v of[.12,.75])l.push(...sh(u*s,v),s*.27,1.62,.12);const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(l,3));const ls=new T.LineSegments(lg,new T.LineBasicMaterial({color:0x14110d,transparent:true,opacity:.6}));ls.frustumCulled=false;g.add(ls);this.g.add(g);g.visible=false;this.wk=0}
  pose(n,k){for(const i in this.a){this.w[i]=lerp(this.w[i]||0,i===n?1:0,k);this.a[i].setEffectiveWeight(this.w[i])}}
- blendMove(s,k){const W0=smooth(.1,1.2,s),J=smooth(2.4,4.4,s),S=smooth(6.2,8.2,s);const t={Idle_Loop:1-W0,Walk_Loop:W0*(1-J),Jog_Fwd_Loop:J*(1-S),Sprint_Loop:S};for(const i in this.a){this.w[i]=lerp(this.w[i]||0,t[i]||0,k);this.a[i].setEffectiveWeight(this.w[i])}
-  this.a.Walk_Loop.timeScale=clamp(s/1.55,.6,1.7);this.a.Jog_Fwd_Loop.timeScale=clamp(s/4.6,.7,1.4);this.a.Sprint_Loop.timeScale=clamp(s/7.4,.8,1.35)}
+ /** Mix the gaits by speed. All share one step phase, so the feet of a walk and a jog land together. */
+ blendMove(s,k){const W0=smooth(.1,.8,s),J=smooth(2.0,3.6,s),S=smooth(6.2,8.2,s);const t={Idle_Loop:1-W0,Walk_Loop:W0*(1-J),Jog_Fwd_Loop:J*(1-S),Sprint_Loop:S};for(const i in this.a){this.w[i]=lerp(this.w[i]||0,t[i]||0,k);this.a[i].setEffectiveWeight(this.w[i])}
+  // metres per full cycle, then each clip's own offset of the left foot
+  const L=1.45*Math.pow(4.4/1.45,J)*Math.pow(5.4/4.4,S);this.ph=((this.ph||0)+Math.max(s,.5)*(this.dt||0)/L)%1;for(const[n,o]of GAIT){const c=this.a[n];c.timeScale=0;c.time=((this.ph+o+1)%1)*c.getClip().duration}}
  floor(){let f=height(this.p.x,this.p.z);f=Math.max(f,this.places.collide(this.p,.32),this.plants.collide(this.p,.32));this.hits?.collide(this.p,.32);return f}
  /** i: {x,y} stick, run, walk, jump (pressed), camYaw */
- update(dt,i){const p=this.p,v=this.v;const mag=Math.min(1,Math.hypot(i.x,i.y)),dir=Math.atan2(i.x,i.y)+i.camYaw;const f=this.floor();normal(p.x,p.z,this.n);const onStruct=f>height(p.x,p.z)+.05;const ny=onStruct?1:this.n.y;let anim=null,k=1-Math.exp(-10*dt);this.tl=Math.max(0,(this.tl||0)-dt);this.air=(this.air||0)+dt;
+ update(dt,i){this.dt=dt;const p=this.p,v=this.v;const mag=Math.min(1,Math.hypot(i.x,i.y)),dir=Math.atan2(-i.x,i.y)+i.camYaw;const f=this.floor();normal(p.x,p.z,this.n);const onStruct=f>height(p.x,p.z)+.05;const ny=onStruct?1:this.n.y;let anim=null,k=1-Math.exp(-10*dt);this.tl=Math.max(0,(this.tl||0)-dt);this.air=(this.air||0)+dt;
   if(this.state==='act'){v.x=damp(v.x,0,12,dt);v.z=damp(v.z,0,12,dt);this.pose('Interact',k);this.at-=dt;p.y=f;if(this.at<=0)this.state='ground'}
   else if(this.state==='hit'){const fw=this.at>.55?2.4:0;v.x=damp(v.x,Math.sin(this.yaw)*fw,10,dt);v.z=damp(v.z,Math.cos(this.yaw)*fw,10,dt);if(mag>.05)this.yaw=angl(this.yaw,dir,1-Math.exp(-4*dt));p.x+=v.x*dt;p.z+=v.z*dt;p.y=damp(p.y,this.floor(),24,dt);this.pose('Sword_Attack',1-Math.exp(-20*dt));this.at-=dt;if(!this.struck&&this.at<this.T_-this.TS){this.struck=true;this.ev.push('strike')}if(this.at<=0)this.state='ground'}
-  else if(this.state==='ground'){this.air=0;let sp=mag<.05?0:i.walk?1.6:i.run?8.6:4.7;sp*=i.walk?1:Math.max(.35,mag);if(mag>.05)this.yaw=angl(this.yaw,dir,1-Math.exp(-11*dt));
+  else if(this.state==='ground'){this.air=0;// a light push walks, a firm one jogs; the band between them is short because no gait looks right there
+   let sp=mag<.05?0:i.walk?1.6:mag<.5?lerp(.8,1.7,mag/.5):lerp(1.7,i.run?8.6:4.7,Math.min(1,(mag-.5)/.35));if(mag>.05)this.yaw=angl(this.yaw,dir,1-Math.exp(-11*dt));
    const up=-(Math.sin(this.yaw)*this.n.x+Math.cos(this.yaw)*this.n.z);if(!onStruct)sp*=clamp(1-Math.max(0,up)*.72,.3,1);const depth=-f;if(depth>.3)sp*=.62;
    const ax=Math.sin(this.yaw)*sp,az=Math.cos(this.yaw)*sp;v.x=damp(v.x,ax,9,dt);v.z=damp(v.z,az,9,dt);
    if(ny<.60){const s=(.60-ny)*46;v.x+=this.n.x*s*dt*4;v.z+=this.n.z*s*dt*4}
@@ -102,7 +106,7 @@ export class Friend extends Player{
   if(from.col){/* the copy carries the owner's dye: put the original red back before dyeing */const f=CLOAKS[from.col].c;o.traverse(m=>{if(!m.isSkinnedMesh)return;const a0=m.geometry.attributes.color;let hit=false;for(let k=0;k<a0.count&&!hit;k++)hit=Math.abs(a0.getX(k)-f[0])<.002&&Math.abs(a0.getY(k)-f[1])<.002;if(!hit)return;m.geometry=m.geometry.clone();m.userData.own=1;const a=m.geometry.attributes.color;for(let k=0;k<a.count;k++)if(Math.abs(a.getX(k)-f[0])<.002&&Math.abs(a.getY(k)-f[1])<.002)a.setXYZ(k,...RED)})}
   this.cape();this.wing();this.recolor(col);this.pose('Idle_Loop',1)}
  swing(){this.ht=.8;const a=this.a.Sword_Attack;a.timeScale=a.getClip().duration/.98;a.reset().play()}
- follow(dt,eye){const lag=Math.min(this.age||0,.3);t1.copy(this.to).addScaledVector(this.v,lag);if(this.age>1.2)this.v.multiplyScalar(Math.exp(-3*dt));if(this.p.distanceTo(t1)>14)this.p.copy(t1);else{const k=1-Math.exp(-11*dt);this.p.lerp(t1,k)}if(this.net==='ground'||this.net==='hit')this.p.y=Math.max(this.p.y,height(this.p.x,this.p.z)-.02);
+ follow(dt,eye){this.dt=dt;const lag=Math.min(this.age||0,.3);t1.copy(this.to).addScaledVector(this.v,lag);if(this.age>1.2)this.v.multiplyScalar(Math.exp(-3*dt));if(this.p.distanceTo(t1)>14)this.p.copy(t1);else{const k=1-Math.exp(-11*dt);this.p.lerp(t1,k)}if(this.net==='ground'||this.net==='hit')this.p.y=Math.max(this.p.y,height(this.p.x,this.p.z)-.02);
   this.yaw=angl(this.yaw,this.ty,1-Math.exp(-12*dt));this.turn=damp(this.turn,this.tu,8,dt);this.gl=damp(this.gl,this.tg,6,dt);this.state=this.net;this.ht-=dt;const k=1-Math.exp(-10*dt),s=Math.hypot(this.v.x,this.v.z);
   const far=this.p.distanceTo(eye);this.g.visible=this.cm.visible=far<420;if(far>=420)return;
   if(this.ht>0)this.pose('Sword_Attack',1-Math.exp(-20*dt));else if(this.net==='ground'||this.net==='hit')this.blendMove(s,1-Math.exp(-8*dt));else if(this.net==='act')this.pose('Interact',k);else if(this.net==='swim')this.pose(s>.7?'Swim_Fwd_Loop':'Swim_Idle_Loop',k);else this.pose('Jump_Loop',k);
