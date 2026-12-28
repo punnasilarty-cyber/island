@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>เกาะเจ็ดประทีป</title>
+<meta name="claude:search" content="Browser 3D open-world exploration game in Thai. The player runs, swims and paraglides around a realistic island with mountains, forests, a lake, beaches, moving clouds and a day and night cycle, lighting seven stone beacons and collecting motes of light. Third-person adventure with map, compass, touch and gamepad controls.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chonburi&family=Anuphan:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fbf7ee;--fire:#ffb35c;--bg:#0f1a1c;--panel:rgba(12,22,24,.86);--line:rgba(251,247,238,.22)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:500 16px/1.5 Anuphan,"Noto Sans Thai",sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{display:block}#gl{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
+[hidden]{display:none!important}
+.cover{position:fixed;inset:0;display:flex}
+#title{flex-direction:column;justify-content:flex-end;padding:clamp(20px,5vw,72px);background:linear-gradient(75deg,rgba(8,16,18,.78),rgba(8,16,18,.12) 62%,transparent);transition:opacity .9s}
+#title.off{opacity:0;pointer-events:none}
+h1{font:400 clamp(46px,9vw,112px)/1.16 Chonburi,serif;text-shadow:0 2px 30px rgba(0,0,0,.35);text-wrap:balance}
+#title p{max-width:34em;font-size:clamp(16px,1.5vw,19px);margin:.5em 0 1.4em;text-shadow:0 1px 10px rgba(0,0,0,.6)}
+.go{background:var(--fire);color:#24150a;font-weight:600;font-size:19px;padding:12px 34px;border-radius:4px}
+.go:hover{background:#ffc684}.go:disabled{background:rgba(251,247,238,.2);color:var(--ink);cursor:default}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.ghost{border:1px solid var(--line);border-radius:4px;padding:10px 20px;background:rgba(8,16,18,.45)}.ghost:hover{background:rgba(8,16,18,.75)}
+#bar{height:4px;width:min(420px,80vw);background:var(--line);margin-bottom:18px}#bar i{display:block;height:100%;width:0;background:var(--fire)}
+#keys{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:22px;font-size:14px;opacity:.92}kbd{font:600 13px Anuphan;border:1px solid var(--line);border-radius:3px;padding:2px 7px;background:rgba(8,16,18,.6)}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .8s;text-shadow:0 1px 5px rgba(0,0,0,.75)}#hud.on{opacity:1}
+#cmp{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:min(520px,56vw);height:52px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+#goal{position:absolute;left:22px;top:18px;font-size:15px;max-width:230px}#goal b{display:block;font-size:20px;font-weight:600;line-height:1.35}
+#btns{position:absolute;right:16px;top:12px;display:flex;gap:8px;pointer-events:auto}#btns button{width:44px;height:44px;border-radius:50%;background:rgba(8,16,18,.5);display:grid;place-items:center}#btns svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tip{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);background:var(--panel);padding:9px 18px;border-radius:4px;opacity:0;transition:opacity .25s;white-space:nowrap}#tip.on{opacity:1}
+#place{position:absolute;left:50%;top:24%;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .8s;width:92vw}#place.on{opacity:1}#place b{display:block;font:400 clamp(32px,5vw,58px)/1.3 Chonburi,serif}
+#air{position:absolute;right:24px;bottom:24px;text-align:right;font-size:15px;opacity:0;transition:opacity .4s}#air.on{opacity:1}#air b{font-size:34px;font-weight:600;font-variant-numeric:tabular-nums}
+#fps{position:absolute;left:22px;bottom:16px;font-size:13px;font-variant-numeric:tabular-nums}
+.panel{align-items:center;justify-content:center;background:rgba(6,12,14,.62);padding:16px;z-index:5}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:24px;width:min(460px,100%);max-height:94vh;overflow:auto}.card h2{font:400 30px/1.4 Chonburi,serif;margin-bottom:12px}
+label{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:12px;align-items:center;min-height:48px}input[type=range]{width:100%;accent-color:var(--fire);height:30px}select{font:inherit;font-size:16px;color:var(--ink);background:#1b2a2d;border:1px solid var(--line);border-radius:4px;height:44px;padding:0 10px;width:100%}input[type=checkbox]{width:24px;height:24px;accent-color:var(--fire)}
+#map .card{width:min(92vw,calc(94vh - 120px),860px);padding:14px}#mapc{width:100%;display:block;border-radius:3px;cursor:pointer}#map p{font-size:14px;margin:8px 4px 0}
+#touch{position:fixed;inset:0;pointer-events:none;display:none}.touch #touch.on{display:block}.touch #keys,.touch #fps{display:none}
+#stick{position:absolute;left:26px;bottom:30px;width:128px;height:128px;border-radius:50%;border:2px solid var(--line);background:rgba(8,16,18,.28)}#stick i{position:absolute;left:38px;top:38px;width:48px;height:48px;border-radius:50%;background:rgba(251,247,238,.75)}
+.tb{position:absolute;pointer-events:auto;border-radius:50%;background:rgba(8,16,18,.5);border:2px solid var(--line);font-size:14px;font-weight:600;touch-action:none}
+#tj{right:26px;bottom:36px;width:88px;height:88px}#tr{right:126px;bottom:28px;width:66px;height:66px}#ta{right:36px;bottom:138px;width:70px;height:70px;background:var(--fire);color:#24150a}#tr.on{background:rgba(255,179,92,.6)}
+.touch #tip{bottom:auto;top:118px;white-space:normal;width:max-content;max-width:min(440px,60vw);text-align:center}.touch #air{bottom:auto;top:74px;right:18px}
+@media(max-width:700px){#goal{top:68px;left:16px;font-size:13px}#goal b{font-size:16px}#cmp{left:16px;transform:none;width:calc(100vw - 176px)}#btns button{width:42px}#title{padding-bottom:36px}}
+@media(max-height:480px){#map .card{width:auto;display:grid;grid-template-columns:auto 190px;gap:0 14px;align-content:start}#mapc{width:calc(94vh - 30px);grid-row:1/3}#map p{align-self:end;margin-bottom:12px}#map button{align-self:start}h1{font-size:44px}#keys{margin-top:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#fx summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600}#fx summary::before{content:"";width:8px;height:8px;border:solid var(--fire);border-width:0 2px 2px 0;transform:rotate(-45deg);margin-right:12px;transition:transform .2s}#fx[open] summary::before{transform:rotate(45deg)}#fx>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 16px}#fx label{grid-template-columns:24px 1fr;min-height:44px}#set .card{max-height:94vh;overflow:auto}input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#1b2a2d;border:1px solid var(--line);border-radius:4px;height:44px;padding:0 12px;width:100%;-webkit-user-select:text;user-select:text}#ccode{text-transform:uppercase;letter-spacing:.06em}.lb{display:grid;grid-template-columns:7em minmax(0,1fr);gap:8px;align-items:center;min-height:56px}#csw{display:flex;gap:3px;flex-wrap:wrap}.sw{width:44px;height:44px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--line)}.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}#coop p{font-size:15px;margin:10px 0}#cbig{display:block;font:400 44px/1.4 Chonburi,serif;letter-spacing:.08em}#clist{list-style:none;padding:0;margin:8px 0 16px}#clist li{display:flex;align-items:center;gap:10px;min-height:32px}#clist i{width:14px;height:14px;border-radius:50%}
+#names{position:fixed;inset:0;overflow:hidden;pointer-events:none}.nt{position:absolute;left:0;top:0;font-size:14px;font-weight:600;white-space:pre;text-shadow:0 1px 4px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.8)}#th{right:126px;bottom:106px;width:66px;height:66px}
+@media(max-width:700px){#cmp{width:calc(100vw - 228px)}}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="gl" tabindex="0" aria-label="โลกของเกม"></canvas>
+<div id="hud">
+ <canvas id="cmp"></canvas>
+ <div id="goal"><b id="g1">ประทีป 0 จาก 7</b><span id="g2">ละอองแสง 0 จาก 40</span><br><span id="g3">เหรียญ 0</span></div>
+ <div id="btns"><button id="bcoop" aria-label="เล่นกับเพื่อน"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-4 2.6-6.4 6-6.4s6 2.4 6 6.4M15.5 5.2a3 3 0 010 5.8M17.5 14c2.2.7 3.5 2.8 3.5 6"/></svg></button><button id="bmap" aria-label="แผนที่"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button><button id="bset" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button></div>
+ <div id="place" role="status"><b></b><span></span></div>
+ <div id="tip"></div>
+ <div id="air"><b id="alt">0</b> เมตร<br><span id="spd"></span></div>
+ <div id="fps"></div>
+</div>
+<div id="names"></div>
+<div id="touch"><div id="stick"><i></i></div><button class="tb" id="tj">กระโดด</button><button class="tb" id="tr">วิ่ง</button><button class="tb" id="th">ตี</button><button class="tb" id="ta" hidden>จุดไฟ</button></div>
+<div id="title" class="cover">
+ <h1>เกาะเจ็ดประทีป</h1>
+ <p>ไฟทั้งเจ็ดบนเกาะดับไปนานแล้ว เดินทางข้ามป่าสน ทะเลสาบ และยอดเขาหิมะ เพื่อจุดมันขึ้นมาอีกครั้ง</p>
+ <div id="bar"><i></i></div>
+ <div class="row"><button class="go" id="go" disabled>กำลังสร้างเกาะ</button><button class="ghost" id="fresh" hidden>เริ่มใหม่</button><button class="ghost" id="co">เล่นกับเพื่อน</button></div>
+ <div id="keys"><span><kbd>W A S D</kbd> เดิน</span><span><kbd>เมาส์</kbd> มองรอบตัว</span><span><kbd>Shift</kbd> วิ่งเร็ว</span><span><kbd>Space</kbd> กระโดด กดซ้ำกลางอากาศเพื่อร่อน</span><span><kbd>คลิกซ้าย</kbd> หรือ <kbd>F</kbd> ตี</span><span><kbd>E</kbd> จุดประทีป</span><span><kbd>O</kbd> เล่นกับเพื่อน</span><span><kbd>M</kbd> แผนที่</span><span><kbd>H</kbd> ซ่อนจอเพื่อถ่ายรูป</span></div>
+</div>
+<div id="map" class="cover panel" hidden><div class="card"><canvas id="mapc" width="900" height="900"></canvas><p id="mapt">กดที่ประทีปที่จุดแล้วเพื่อเดินทางไปทันที</p><button class="ghost" data-close>กลับสู่เกม</button></div></div>
+<div id="set" class="cover panel" hidden><div class="card"><h2>ตั้งค่า</h2>
+ <label for="q">คุณภาพภาพ<select id="q"><option value="auto">อัตโนมัติ</option><option value="3">สูงสุด (การ์ดจอแรง)</option><option value="2">สูง</option><option value="1">กลาง</option><option value="0">เน้นลื่น</option></select></label>
+ <label for="tod">เวลาในวัน<input id="tod" type="range" min="0" max="24" step="0.05"></label>
+ <label for="run">ให้เวลาเดิน<input id="run" type="checkbox" checked></label>
+ <label for="sens">ความไวการมอง<input id="sens" type="range" min="0.3" max="2.5" step="0.05" value="1"></label>
+ <label for="snd">เสียง<input id="snd" type="checkbox" checked></label>
+ <label for="sf">แสดงเฟรมเรต<input id="sf" type="checkbox"></label>
+ <details id="fx"><summary>เปิด/ปิดทีละเทคนิค</summary><div><label><input type="checkbox" data-fx="det">พื้นผิวละเอียด</label><label><input type="checkbox" data-fx="ao">เงามุมมืด</label><label><input type="checkbox" data-fx="shadow">เงาแดด</label><label><input type="checkbox" data-fx="refl">เงาสะท้อนบนน้ำ</label><label><input type="checkbox" data-fx="sss">แสงทะลุใบไม้และผ้า</label><label><input type="checkbox" data-fx="ray">ลำแสงแดด</label><label><input type="checkbox" data-fx="part">ละอองและผีเสื้อ</label><label><input type="checkbox" data-fx="mb">ภาพเบลอตามความเร็ว</label><label><input type="checkbox" data-fx="bloom">แสงฟุ้ง</label><label><input type="checkbox" data-fx="grade">เกรดสี</label><label><input type="checkbox" data-fx="shake">จอสั่นตอนตี</label></div></details>
+ <div class="row" style="margin-top:14px"><button class="go" data-close>เล่นต่อ</button><button class="ghost" id="full">เต็มจอ</button></div></div></div>
+<div id="coop" class="cover panel" hidden><div class="card"><h2>เล่นกับเพื่อน</h2>
+ <div id="cform"><label for="cname">ชื่อของคุณ<input id="cname" type="text" maxlength="16" autocomplete="off" placeholder="นักเดินทาง"></label>
+ <div class="lb"><span>สีผ้าคลุม</span><div id="csw"></div></div>
+ <label for="ccode">รหัสห้อง<input id="ccode" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="เช่น SALA7"></label>
+ <div class="row" style="margin:12px 0"><button class="go" id="cjoin">เข้าห้อง</button><button class="ghost" id="crand">สุ่มรหัส</button></div><p id="chow"></p></div>
+ <div id="croom" hidden><span>รหัสห้อง</span><b id="cbig"></b><ul id="clist"></ul><div class="row"><button class="ghost" id="ccopy"></button><button class="ghost" id="cleave">ออกจากห้อง</button></div></div>
+ <p id="cst" role="status"></p><button class="ghost" data-close>กลับ</button></div></div>
+<script type="module" src="js/main.js"></script>
+</body></html>
